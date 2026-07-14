@@ -5,7 +5,7 @@ import { type ReactNode } from 'react';
 
 import {
   type Application,
-  FindOneApplicationDocument,
+  FindOneApplicationForSettingsApplicationDetailsDocument,
   UpdateOneApplicationVariableDocument,
 } from '~/generated-metadata/graphql';
 import { useUpdateOneApplicationVariable } from '~/pages/settings/applications/hooks/useUpdateOneApplicationVariable';
@@ -34,6 +34,7 @@ const buildApplication = (variableValue: string): Application => ({
   logo: null,
   version: '1.0.0',
   universalIdentifier: 'test-app',
+  functionsBaseUrl: 'http://localhost:3000/s',
   applicationRegistrationId: null,
   applicationRegistration: null,
   canBeUninstalled: true,
@@ -63,7 +64,7 @@ describe('useUpdateOneApplicationVariable', () => {
     const cache = new InMemoryCache();
 
     cache.writeQuery({
-      query: FindOneApplicationDocument,
+      query: FindOneApplicationForSettingsApplicationDetailsDocument,
       variables: { id: APP_ID },
       data: { findOneApplication: buildApplication(OLD_VALUE) },
     });
@@ -78,7 +79,7 @@ describe('useUpdateOneApplicationVariable', () => {
       },
       {
         request: {
-          query: FindOneApplicationDocument,
+          query: FindOneApplicationForSettingsApplicationDetailsDocument,
           variables: { id: APP_ID },
         },
         result: { data: { findOneApplication: buildApplication(NEW_VALUE) } },

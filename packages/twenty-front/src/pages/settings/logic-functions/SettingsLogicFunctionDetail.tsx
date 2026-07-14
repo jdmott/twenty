@@ -20,7 +20,10 @@ import {
   IconSettings,
 } from 'twenty-ui/icon';
 import { useQuery } from '@apollo/client/react';
-import { FindOneApplicationDocument } from '~/generated-metadata/graphql';
+import {
+  FindOneApplicationForSettingsLogicFunctionDetailDocument,
+  FindWorkspaceCustomApplicationFunctionsBaseUrlDocument,
+} from '~/generated-metadata/graphql';
 import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { SettingsLogicFunctionCodeEditorTab } from '@/settings/logic-functions/components/tabs/SettingsLogicFunctionCodeEditorTab';
@@ -34,23 +37,37 @@ export const SettingsLogicFunctionDetail = () => {
   const navigate = useNavigate();
   const currentWorkspace = useAtomStateValue(currentWorkspaceState);
 
-  const { data, loading: applicationLoading } = useQuery(
-    FindOneApplicationDocument,
+  const workspaceCustomApplicationId =
+    currentWorkspace?.workspaceCustomApplication?.id;
+
+  const isApplicationRoute = isDefined(applicationId);
+
+  const { data: applicationData, loading: applicationLoading } = useQuery(
+    FindOneApplicationForSettingsLogicFunctionDetailDocument,
     {
       variables: { id: applicationId ?? '' },
-      skip: !isDefined(applicationId),
+      skip: !isApplicationRoute,
     },
   );
 
-  const applicationName = data?.findOneApplication?.name;
+  const {
+    data: workspaceCustomApplicationData,
+    loading: workspaceCustomApplicationLoading,
+  } = useQuery(FindWorkspaceCustomApplicationFunctionsBaseUrlDocument, {
+    skip: isApplicationRoute,
+  });
+
+  const applicationName = applicationData?.findOneApplication?.name;
+
+  const functionsBaseUrl = isApplicationRoute
+    ? applicationData?.findOneApplication?.functionsBaseUrl
+    : workspaceCustomApplicationData?.currentUser.currentWorkspace
+        ?.workspaceCustomApplication?.functionsBaseUrl;
 
   const applicationVariableKeys =
-    data?.findOneApplication?.applicationVariables?.map(
+    applicationData?.findOneApplication?.applicationVariables?.map(
       (variable) => variable.key,
     ) ?? [];
-
-  const workspaceCustomApplicationId =
-    currentWorkspace?.workspaceCustomApplication?.id;
 
   const isReadonly =
     isDefined(applicationId) && applicationId !== workspaceCustomApplicationId;
@@ -138,7 +155,8 @@ export const SettingsLogicFunctionDetail = () => {
 
   return (
     !loading &&
-    !applicationLoading && (
+    !applicationLoading &&
+    !workspaceCustomApplicationLoading && (
       <SettingsPageLayout
         title={
           <SettingsLogicFunctionLabelContainer
@@ -166,6 +184,7 @@ export const SettingsLogicFunctionDetail = () => {
               onChange={onChange}
               readonly={isReadonly}
               applicationName={applicationName}
+              functionsBaseUrl={functionsBaseUrl}
             />
           )}
           {isSettingsTab && (

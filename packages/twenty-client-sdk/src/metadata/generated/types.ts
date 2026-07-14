@@ -728,6 +728,9 @@ export default {
             "applicationVariables": [
                 7
             ],
+            "functionsBaseUrl": [
+                1
+            ],
             "__typename": [
                 1
             ]
@@ -1306,6 +1309,9 @@ export default {
             ],
             "applicationRegistration": [
                 30
+            ],
+            "functionsBaseUrl": [
+                1
             ],
             "__typename": [
                 1
@@ -3691,9 +3697,6 @@ export default {
                 1
             ],
             "frontDomain": [
-                1
-            ],
-            "publicFunctionDomain": [
                 1
             ],
             "analyticsEnabled": [

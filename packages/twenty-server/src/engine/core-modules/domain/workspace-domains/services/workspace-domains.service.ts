@@ -8,6 +8,7 @@ import { Repository } from 'typeorm';
 import { DomainServerConfigService } from 'src/engine/core-modules/domain/domain-server-config/services/domain-server-config.service';
 import { buildUrlWithPathnameAndSearchParams } from 'src/engine/core-modules/domain/domain-server-config/utils/build-url-with-pathname-and-search-params.util';
 import { WorkspaceDomainConfig } from 'src/engine/core-modules/domain/workspace-domains/types/workspace-domain-config.type';
+import { buildSameSiteFunctionsBaseUrl } from 'src/engine/core-modules/domain/workspace-domains/utils/build-same-site-functions-base-url.util';
 import { PublicDomainEntity } from 'src/engine/core-modules/public-domain/public-domain.entity';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
@@ -211,6 +212,31 @@ export class WorkspaceDomainsService {
     url.hostname = `${workspace.subdomain}.${publicBaseHostname}`;
 
     return url.origin;
+  }
+
+  buildFunctionsBaseUrl({
+    workspace,
+    primaryPublicDomain,
+  }: {
+    workspace: Pick<WorkspaceEntity, 'subdomain'>;
+    primaryPublicDomain?: string | null;
+  }): string {
+    const publicFunctionBaseUrl = this.buildPublicFunctionBaseUrl({
+      workspace,
+      primaryPublicDomain,
+    });
+
+    if (isDefined(publicFunctionBaseUrl)) {
+      return publicFunctionBaseUrl;
+    }
+
+    return buildSameSiteFunctionsBaseUrl({
+      serverUrl: this.twentyConfigService.get('SERVER_URL'),
+      isMultiWorkspaceEnabled: this.twentyConfigService.get(
+        'IS_MULTIWORKSPACE_ENABLED',
+      ),
+      workspaceSubdomain: workspace.subdomain,
+    });
   }
 
   buildPublicFunctionUrl({
