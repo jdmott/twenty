@@ -2,6 +2,7 @@ import {
   DEFAULT_API_KEY_NAME,
   DEFAULT_API_URL_NAME,
   DEFAULT_APP_ACCESS_TOKEN_NAME,
+  DEFAULT_FUNCTIONS_URL_NAME,
 } from 'twenty-shared/application';
 
 const isDefined = <T>(value: T): value is NonNullable<T> =>
@@ -52,6 +53,8 @@ const getProcessEnvironment = (): ProcessEnvironment => {
 
   return processObject?.env ?? {};
 };
+
+const isRestApiPath = (path: string): boolean => /^\/?rest\//.test(path);
 
 const buildRequestUrl = (
   baseUrl: string,
@@ -150,6 +153,26 @@ export class RestApiClient {
     }
 
     return baseUrl.replace(/\/+$/, '');
+  }
+
+  private resolveFunctionsBaseUrl(): string | undefined {
+    const functionsBaseUrl =
+      getProcessEnvironment()[DEFAULT_FUNCTIONS_URL_NAME];
+
+    if (!isDefined(functionsBaseUrl) || functionsBaseUrl.trim().length === 0) {
+      return undefined;
+    }
+
+    return functionsBaseUrl.trim().replace(/\/+$/, '');
+  }
+
+  private resolveTargetBaseUrl(path: string): string {
+    if (isDefined(this.baseUrl) || isRestApiPath(path)) {
+      return this.resolveBaseUrl();
+    }
+
+    // App routes use TWENTY_FUNCTIONS_URL, falling back to the API's /s route.
+    return this.resolveFunctionsBaseUrl() ?? `${this.resolveBaseUrl()}/s`;
   }
 
   private resolveToken(): string {
@@ -305,7 +328,7 @@ export class RestApiClient {
     requestOptions?: RestApiRequestOptions,
   ): Promise<TResponse> {
     const url = buildRequestUrl(
-      this.resolveBaseUrl(),
+      this.resolveTargetBaseUrl(path),
       path,
       requestOptions?.query,
     );
