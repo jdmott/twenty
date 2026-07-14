@@ -900,6 +900,136 @@ describe('evaluateFilterConditions', () => {
       });
     });
 
+    describe('Rich text filter operands', () => {
+      it('should handle Contains operand on RICH_TEXT markdown', () => {
+        const filter1 = createFilter(
+          ViewFilterOperand.CONTAINS,
+          '# Hello World',
+          'World',
+          'RICH_TEXT',
+        );
+        const filter2 = createFilter(
+          ViewFilterOperand.CONTAINS,
+          '# Hello',
+          'World',
+          'RICH_TEXT',
+        );
+
+        expect(evaluateFilterConditions({ filters: [filter1] })).toBe(true);
+        expect(evaluateFilterConditions({ filters: [filter2] })).toBe(false);
+      });
+
+      it('should treat null-equivalent markdown as empty for IsEmpty', () => {
+        const emptyFilter = createFilter(
+          ViewFilterOperand.IS_EMPTY,
+          null,
+          undefined,
+          'RICH_TEXT',
+        );
+        const nonEmptyFilter = createFilter(
+          ViewFilterOperand.IS_EMPTY,
+          '# Notes',
+          undefined,
+          'RICH_TEXT',
+        );
+
+        expect(evaluateFilterConditions({ filters: [emptyFilter] })).toBe(true);
+        expect(evaluateFilterConditions({ filters: [nonEmptyFilter] })).toBe(
+          false,
+        );
+      });
+
+      it('should treat non-empty markdown as IsNotEmpty', () => {
+        const nonEmptyFilter = createFilter(
+          ViewFilterOperand.IS_NOT_EMPTY,
+          '# Notes',
+          undefined,
+          'RICH_TEXT',
+        );
+        const emptyFilter = createFilter(
+          ViewFilterOperand.IS_NOT_EMPTY,
+          null,
+          undefined,
+          'RICH_TEXT',
+        );
+
+        expect(evaluateFilterConditions({ filters: [nonEmptyFilter] })).toBe(
+          true,
+        );
+        expect(evaluateFilterConditions({ filters: [emptyFilter] })).toBe(
+          false,
+        );
+      });
+
+      it('should use proper text equality for Is/IsNot instead of loose equality', () => {
+        const matching = createFilter(
+          ViewFilterOperand.IS,
+          '# Notes',
+          '# Notes',
+          'RICH_TEXT',
+        );
+        const notMatching = createFilter(
+          ViewFilterOperand.IS_NOT,
+          '# Notes',
+          '# Notes',
+          'RICH_TEXT',
+        );
+
+        expect(evaluateFilterConditions({ filters: [matching] })).toBe(true);
+        expect(evaluateFilterConditions({ filters: [notMatching] })).toBe(
+          false,
+        );
+      });
+
+      it('should activate markdown null-equivalent logic when compositeFieldSubFieldName is set', () => {
+        const richTextWithMarkdownField: ResolvedFilter = {
+          id: 'filter1',
+          type: 'RICH_TEXT',
+          rightOperand: null,
+          operand: ViewFilterOperand.IS_EMPTY,
+          stepFilterGroupId: 'group1',
+          leftOperand: { markdown: '', blocknote: '' }, // empty rich text structure
+          compositeFieldSubFieldName: 'markdown',
+        };
+
+        expect(
+          evaluateFilterConditions({ filters: [richTextWithMarkdownField] }),
+        ).toBe(true);
+      });
+
+      it('should handle composite rich text structure with markdown subfield', () => {
+        const richTextFilter: ResolvedFilter = {
+          id: 'filter1',
+          type: 'RICH_TEXT',
+          rightOperand: 'test',
+          operand: ViewFilterOperand.CONTAINS,
+          stepFilterGroupId: 'group1',
+          leftOperand: { markdown: 'This is a test', blocknote: '...' },
+          compositeFieldSubFieldName: 'markdown',
+        };
+
+        expect(evaluateFilterConditions({ filters: [richTextFilter] })).toBe(
+          true,
+        );
+      });
+
+      it('should correctly evaluate IS_NOT_EMPTY with markdown subfield', () => {
+        const richTextFilter: ResolvedFilter = {
+          id: 'filter1',
+          type: 'RICH_TEXT',
+          rightOperand: null,
+          operand: ViewFilterOperand.IS_NOT_EMPTY,
+          stepFilterGroupId: 'group1',
+          leftOperand: { markdown: '# Heading', blocknote: '...' },
+          compositeFieldSubFieldName: 'markdown',
+        };
+
+        expect(evaluateFilterConditions({ filters: [richTextFilter] })).toBe(
+          true,
+        );
+      });
+    });
+
     describe('empty operands', () => {
       it('should handle IsEmpty operand correctly', () => {
         const filter1 = createFilter(
